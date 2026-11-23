@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <queries>
+  <package android:name="com.whatsapp"/>
+  <package android:name="com.whatsapp.w4b"/>
+  <intent><action android:name="android.speech.RecognitionService"/></intent>
+ </queries>
+ 
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:supportsRtl="true" android:theme="@style/AppTheme">
+  <activity android:name=".MainActivity" android:exported="true">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+  <activity android:name=".ShareTranscribeActivity" android:label="תמלול הודעה קולית" android:exported="true" android:launchMode="singleTop" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+   <intent-filter>
+    <action android:name="android.intent.action.SEND"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <data android:mimeType="audio/*"/>
+    <data android:mimeType="application/ogg"/>
+    <data android:mimeType="application/octet-stream"/>
+   </intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <data android:mimeType="audio/*"/>
+    <data android:mimeType="application/ogg"/>
+   </intent-filter>
+  </activity>
+  <activity android:name=".CaptureConsentActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:configChanges="orientation|screenSize"/>
+  <service android:name=".TranscribeService" android:exported="false" android:foregroundServiceType="mediaProjection|specialUse">
+    <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-controlled floating transcription bubble"/>
+  </service>
+ <provider android:name="com.touchless.studio.whatsapptranscriberb79459.studio.TouchlessStudioInit" android:authorities="com.touchless.studio.whatsapptranscriberb79459.touchless-studio" android:exported="false"/></application>
+</manifest>

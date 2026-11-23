@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Whatsapp Transcriber</string>
+    <string name="request">hover button that when activates, it listens to the voice recording from whatsapp and transcribe it and show on the floating menu.</string>
+    <string name="label">Being built</string>
+    <string name="request_label">What you asked for</string>
+    <string name="building_note">The AI is writing the screens. This screen shows until it is done.</string>
+</resources>
