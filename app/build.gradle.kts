@@ -10,8 +10,8 @@ android {
         applicationId = "com.touchless.studio.whatsapptranscriberb79459"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "1.0"
+        versionCode = 28
+        versionName = "1.01.01"
     }
 
     compileOptions {
@@ -25,4 +25,6 @@ dependencies {
     implementation("dev.ffmpegkit-maintained:whisper-android:1.0.0")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okio:okio-jvm:3.6.0")
 }

@@ -67,11 +67,16 @@ public final class GeminiTranscriber {
        Log.i(TAG,"REQUEST_START model="+id+" number="+attempts+" chosenPrimary="+chosen.get(0));
        callback.update("מנסה כעת "+id+" • ניסיון "+attempts+" מתוך "+models.size());
        try{
-         String transcript=request(api,id,wav);
+         String transcript=GeminiModelCatalog.isLive(id)?GeminiLiveTranscriber.transcribe(api,id,wav,callback):request(api,id,wav);
          callback.update("הושלם בעזרת "+id);
          if(trail.length()>0)trail.append(" · ");
          trail.append(id).append(": הצליח");
          return new Result(transcript,id,attempts,trail.toString());
+       }catch(GeminiLiveTranscriber.LiveException e){
+         last=e; if(trail.length()>0)trail.append(" · ");trail.append(id).append(": ").append(e.getMessage());
+         Log.w(TAG,"LIVE_FAIL model="+id+" code="+e.code);
+         if(e.code==429)GeminiRateState.on429(c,id,429,"",null);else GeminiRateState.unavailable(c,id,60000);
+         callback.update(id+" לא זמין; בודק מודל חלופי");continue;
        }catch(HttpError e){
          last=e;
          Log.w(TAG,"REQUEST_FAIL model="+id+" http="+e.status);

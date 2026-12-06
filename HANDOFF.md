@@ -13,7 +13,7 @@ hover button that when activates, it listens to the voice recording from whatsap
 |---|---|
 | App name | Whatsapp Transcriber |
 | Package (applicationId) | `com.touchless.studio.whatsapptranscriberb79459` |
-| Version | 1.0 (build 26) |
+| Version | 1.01.01 (build 28) |
 | minSdk / targetSdk / compileSdk | 26 / 35 / 35 |
 | Language / UI | Java 8 source level, Android framework Views (no AndroidX, no Kotlin) |
 
@@ -48,14 +48,16 @@ Navigation between screens is implemented in the Java sources (explicit `Intent`
 ## 6. Source tree
 
 ```
-studio.json  (538 bytes)
+studio.json  (624 bytes)
+app/RELEASE_NOTES.md  (264 bytes)
 app/src/main/AndroidManifest.xml  (2767 bytes)
 app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/CaptureConsentActivity.java  (1803 bytes)
-app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/GeminiModelCatalog.java  (8437 bytes)
+app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/GeminiLiveTranscriber.java  (6723 bytes)
+app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/GeminiModelCatalog.java  (9250 bytes)
 app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/GeminiPrioritySettings.java  (2887 bytes)
 app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/GeminiQuotaSnapshot.java  (2153 bytes)
 app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/GeminiRateState.java  (8328 bytes)
-app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/GeminiTranscriber.java  (8458 bytes)
+app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/GeminiTranscriber.java  (8963 bytes)
 app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/HebrewModelManager.java  (8265 bytes)
 app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/MainActivity.java  (20397 bytes)
 app/src/main/java/com/touchless/studio/whatsapptranscriberb79459/SecretStore.java  (2869 bytes)
@@ -319,6 +321,18 @@ On the phone: import is a later Studio feature; today the project lives in Touch
 | 2026-11-22 14:07:02 | installed | {"text":"build 26 · com.touchless.studio.whatsapptranscriberb79459"} |
 | 2026-11-22 14:07:02 | launched | {"text":""} |
 | 2026-11-22 14:09:05 | note | {"text":"v26 fixed incorrect Gemini first-model selection. Root causes: Spinner onItemSelected could overwrite selection after models.list repopulation, and share cache keyed only by WAV fingerprint returned previous Gemini 3.1 result without calling selected new model. Replaced Spinner with checkbox enabled model list and ↑↓ reorder; explicit ordered list persisted in gemini_priority_v1, default [gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite]. GeminiTranscriber now exclusively uses explicit list; logs PLAN, SKIP with quota reason, REQUEST_START, HTTP errors and winning model with route, no silently-added fallback; local ivrit.ai after user-selected list. Gemini shared-audio cache disabled when cloud enabled. QA built and installed version 26, UI screenshot showed 3.5 first and arrow swap then restore worked, force-stop and restart persisted 3.5 first. Test used public device OGG notification sound, not private message: logs WA-Gemini PLAN chosen=[3.5,3.1,2.5-lite], REQUEST_START model=gemini-3.5-flash-lite number=1, OK model=gemini-3.5-flash-lite chars=7 in 1.6 seconds; ShareTranscribe showed result, MediaProjection null. No private audio was sent in QA."} |
+| 2026-12-06 16:50:26 | feedback | {"id":"f2","text":"תוסיף תמיכה ב live api - מודלים של live transcribe של aistudio"} |
+| 2026-12-06 16:53:01 | edit | {"path":"app\/src\/main\/java\/com\/touchless\/studio\/whatsapptranscriberb79459\/GeminiModelCatalog.java","bytes":9250} |
+| 2026-12-06 16:53:01 | edit | {"path":"app\/src\/main\/java\/com\/touchless\/studio\/whatsapptranscriberb79459\/GeminiTranscriber.java","bytes":8963} |
+| 2026-12-06 16:53:01 | edit | {"path":"app\/src\/main\/java\/com\/touchless\/studio\/whatsapptranscriberb79459\/GeminiLiveTranscriber.java","bytes":6723} |
+| 2026-12-06 16:53:01 | edit | {"path":"studio.json","bytes":582} |
+| 2026-12-06 16:53:01 | edit | {"path":"app\/RELEASE_NOTES.md","bytes":264} |
+| 2026-12-06 16:53:10 | build_failed | {"code":"compile_error","message":"3 compile error(s): \/data\/data\/com.il90.touchless\/no_backup\/studio-projects\/whatsapp-transcriber-b79459\/app\/src\/main\/java\/com\/touchless\/studio\/whatsapptranscriberb79459\/GeminiTranscriber.java:22: error: The type okio.ByteString cannot be resolved. It is indirectly referenced from required type okhttp3.WebSocketListener","millis":5105,"steps":{"packages":4581,"resources":4619}} |
+| 2026-12-06 16:53:23 | edit | {"path":"studio.json","bytes":622} |
+| 2026-12-06 16:53:38 | build_ok | {"version_code":28,"sha256":"eb4c7f74ac33def09f4eb637b91b259060cdd70a8f7d934beddb6cdf0d4e72df","bytes":2615682,"millis":10411,"steps":{"packages":4388,"resources":4428,"compile":314,"dex":5344,"package":306,"sign":19}} |
+| 2026-12-06 16:53:50 | installed | {"text":"build 26 · com.touchless.studio.whatsapptranscriberb79459"} |
+| 2026-12-06 16:53:50 | installed | {"text":"build 28 · com.touchless.studio.whatsapptranscriberb79459"} |
+| 2026-12-06 16:53:50 | launched | {"text":""} |
 
 ## 11. Known bugs and limitations
 

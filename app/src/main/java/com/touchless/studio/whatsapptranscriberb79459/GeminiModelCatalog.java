@@ -19,6 +19,8 @@ public final class GeminiModelCatalog {
  private static final long CACHE_MS=12*60*60*1000L;
  private static final Object LOCK=new Object();
  private static volatile boolean refreshing=false;
+ public static final String LIVE_DEFAULT="gemini-3.5-transcribe-live";
+ public static boolean isLive(String id){return id!=null&&id.matches("gemini-[a-z0-9.\\-]*(transcribe[a-z0-9.\\-]*live|live[a-z0-9.\\-]*transcribe)[a-z0-9.\\-]*");}
  public static final String DEFAULT="gemini-2.5-flash";
  private static final String[] KNOWN_SAFE={"gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-2.5-flash-lite","gemini-3-flash","gemini-3.6-flash","gemini-3.8-flash","gemini-4-hydrogen","gemini-2.5-flash"};
  public static class Model {
@@ -55,6 +57,8 @@ public final class GeminiModelCatalog {
    }catch(Exception e){Log.w(TAG,"Bad model cache");}
    if(out.isEmpty()){for(String id:KNOWN_SAFE)out.add(new Model(id,id,0,0,
           GeminiRateState.limits(c,id).rpm>0&&GeminiRateState.limits(c,id).tpm>0&&GeminiRateState.limits(c,id).rpd>0));}
+   boolean hasLive=false;for(Model m:out)if(LIVE_DEFAULT.equals(m.id))hasLive=true;
+   if(!hasLive)out.add(new Model(LIVE_DEFAULT,"Gemini 3.5 Transcribe Live (WebSocket)",0,0,false));
    out.sort((a,b)->{int z=Integer.compare(priority(a.id),priority(b.id));return z!=0?z:a.id.compareTo(b.id);});
    return out;
  }
@@ -94,7 +98,7 @@ public final class GeminiModelCatalog {
            if(arr!=null)for(int i=0;i<arr.length();i++){
              JSONObject model=arr.optJSONObject(i);if(model==null)continue;
              String id=model.optString("name","").replaceFirst("^models/","");
-             if(!eligible(id)||!generateContent(model)||!seen.add(id))continue;
+             if(!eligible(id)||!(isLive(id)?supportsLive(model):generateContent(model))||!seen.add(id))continue;
              JSONObject m=new JSONObject().put("id",id).put("label",model.optString("displayName",id))
                .put("in",model.optInt("inputTokenLimit",0)).put("out",model.optInt("outputTokenLimit",0));
              items.put(m);
@@ -116,10 +120,15 @@ public final class GeminiModelCatalog {
  private static boolean eligible(String m){
    if(!m.startsWith("gemini-")||m.length()>95)return false;
    String s=m.toLowerCase(Locale.US);
+   if(isLive(s))return true;
    if(!(s.contains("flash")||"gemini-4-hydrogen".equals(s)))return false;
    if(GeminiQuotaSnapshot.isExcluded(s))return false;
    for(String excluded:new String[]{"embedding","image","tts","live","native-audio","speech","computer","preview","exp","audio-generation","robot","motion","omni"})if(s.contains(excluded))return false;
    return s.matches("[a-z0-9.\\-]+");
+ }
+ private static boolean supportsLive(JSONObject model){
+   JSONArray a=model.optJSONArray("supportedGenerationMethods");if(a==null)a=model.optJSONArray("supportedActions");
+   if(a==null)return false;for(int i=0;i<a.length();i++)if(a.optString(i).toLowerCase(Locale.US).contains("bidigeneratecontent"))return true;return false;
  }
  private static boolean generateContent(JSONObject model){
    JSONArray methods=model.optJSONArray("supportedGenerationMethods");
