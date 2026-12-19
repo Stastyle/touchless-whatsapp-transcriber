@@ -10,8 +10,8 @@ android {
         applicationId = "com.touchless.studio.whatsapptranscriberb79459"
         minSdk = 26
         targetSdk = 35
-        versionCode = 28
-        versionName = "1.01.01"
+        versionCode = 34
+        versionName = "1.02.02"
     }
 
     compileOptions {

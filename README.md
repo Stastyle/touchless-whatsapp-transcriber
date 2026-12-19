@@ -5,8 +5,9 @@
 An Android app that turns WhatsApp voice notes into text. Share a voice note to the app
 and get a transcript you can copy. By default transcription runs on the device, with a
 Whisper model fine-tuned for Hebrew, and the recording is not sent anywhere. Optional
-cloud transcription through Google Gemini is available with your own API key. The
-interface is mostly in Hebrew.
+cloud transcription is available through Google Gemini (your own API key) or through
+Google's speech recognizer (no key; the audio goes to Google). The interface is mostly
+in Hebrew.
 
 This is an independent project. It is not affiliated with WhatsApp or Meta.
 
@@ -40,6 +41,7 @@ This is an independent project. It is not affiliated with WhatsApp or Meta.
 |---|---|---|
 | [ivrit.ai](https://huggingface.co/ivrit-ai) Whisper Large v3 Turbo (Q8) | על המכשיר | הורדה חד-פעמית של המודל. ההורדה מאומתת ב-SHA-256 |
 | Google Gemini (אופציונלי) | בענן של Google | מפתח API משלך |
+| זיהוי הדיבור של Google (אופציונלי, לשיתוף בלבד) | בשרתים של Google | Android 13 ומעלה והרשאת מיקרופון. בלי מפתח |
 
 כמה דברים על מסלול Gemini:
 
@@ -47,16 +49,26 @@ This is an independent project. It is not affiliated with WhatsApp or Meta.
 - בוחרים אילו מודלים לנסות ובאיזה סדר, ואפשר להגדיר לכל מודל מגבלות קצב (RPM, TPM, RPD) כדי לא לחרוג מהמכסה.
 - אם מודל מחזיר שגיאת מכסה או לא זמין, האפליקציה עוברת למודל הבא ברשימה, ובסוף למודל המקומי.
 
+כמה דברים על זיהוי הדיבור של Google:
+
+- זה המנוע שמאחורי המקלדת Gboard. האפליקציה מעבירה לו את ההודעה ששיתפת כקובץ, בקצב פי 8 מהזמן האמיתי. הודעה של דקה וחצי מתומללת בכ-15 שניות, לעומת יותר מ-3 דקות במודל המקומי.
+- הוא כבוי עד שמפעילים אותו בהגדרות. ההפעלה מכבה את Gemini, ולהפך.
+- אנדרואיד דורש הרשאת מיקרופון גם כשמתמללים קובץ. האפליקציה לא מקליטה דבר.
+- כדי שהתמלול ימשיך כשחוזרים ל-WhatsApp, רץ בזמן התמלול שירות חזית עם התראה.
+- אם הוא נכשל (אין רשת, אין הרשאה, לא זוהה דיבור), מוצגת הודעה ברורה, ואם הנפילה מופעלת בהגדרות התמלול ממשיך במודל המקומי.
+
 ## פרטיות
 
 - **תמלול מקומי:** ההקלטה והתמלול נשארים במכשיר.
 - **Gemini:** כשהמסלול מופעל, קובץ השמע נשלח ל-Google. בתוכנית החינמית Google עשויה להשתמש בנתונים בהתאם לתנאים שלה.
+- **זיהוי הדיבור של Google:** כשהמנוע מופעל, ההקלטה נשלחת לשרתים של Google. לעברית אין חבילה אופליין, ולכן אין במנוע הזה תמלול מקומי.
 - מעבר לכך, האפליקציה מתחברת לרשת רק כדי להוריד את המודל מ-Hugging Face.
 
 ## מגבלות
 
 - התמלול המקומי כבד למעבד ולזיכרון, ולוקח יותר זמן ממסלול הענן.
 - הודעות ארוכות מאוד עלולות לחרוג מהגודל שאפשר לשלוח ל-Gemini. במקרה כזה משתמשים במודל המקומי.
+- בזיהוי הדיבור של Google אין פיסוק, ולפעמים נבלעות מילים בסוף ההודעה. הוא זמין רק בשיתוף, לא בבועה הצפה.
 
 ## הרשאות
 
@@ -64,6 +76,7 @@ This is an independent project. It is not affiliated with WhatsApp or Meta.
 |---|---|
 | אינטרנט, מצב רשת | הורדת המודל, ומסלול Gemini אם הופעל |
 | הקלטת שמע, שירות חזית, שינוי הגדרות שמע | לכידת השמע במצב הבועה הצפה |
+| הקלטת שמע, שירות חזית מסוג מיקרופון | זיהוי הדיבור של Google: אנדרואיד דורש אותן כדי להעביר לו קובץ, גם כשהאפליקציה ברקע |
 | הצגה מעל אפליקציות אחרות | הבועה הצפה |
 | התראות, רטט | סטטוס התמלול |
 

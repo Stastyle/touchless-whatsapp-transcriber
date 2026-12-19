@@ -10,6 +10,9 @@ import java.io.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.security.MessageDigest;
 import android.os.SystemClock;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.speech.SpeechRecognizer;
 
 /** Instant share target. User shares a WhatsApp audio note; no MediaProjection required. */
 public class ShareTranscribeActivity extends Activity {
@@ -20,12 +23,15 @@ public class ShareTranscribeActivity extends Activity {
  private volatile boolean processing=false;
  private long startedAt=0;private int voiceSeconds=0;
  private int activeStage=0;
+ private static final int MIC=61;
+ private boolean micAsked=false;
+ private volatile boolean livePartial=false;
  private final Runnable tick=new Runnable(){@Override public void run(){
    if(!processing||isFinishing())return;
    int secs=(int)((SystemClock.elapsedRealtime()-startedAt)/1000);
    if(elapsed!=null)elapsed.setText("זמן עיבוד: "+clock(secs)+(voiceSeconds>0?"  •  אורך ההקלטה: "+clock(voiceSeconds):""));
-   if(activeStage==2&&secs>12&&transcript.isEmpty()&&result!=null){
-      result.setText((engineUsed.startsWith("Gemini")?"מתמלל בעזרת Google Gemini":"מעבד דיבור בעברית בעזרת ivrit.ai")+"\n\nהעיבוד נמשך, ויכול לקחת זמן לפי אורך ההודעה והמנוע הנבחר.\n\nזמן שחלף: "+clock(secs));
+   if(activeStage==2&&secs>12&&transcript.isEmpty()&&!livePartial&&result!=null){
+      result.setText((engineUsed.startsWith("Gemini")?"מתמלל בעזרת Google Gemini":engineUsed.startsWith("Google")?"מתמלל בעזרת מזהה הדיבור של Google":"מעבד דיבור בעברית בעזרת ivrit.ai")+"\n\nהעיבוד נמשך, ויכול לקחת זמן לפי אורך ההודעה והמנוע הנבחר.\n\nזמן שחלף: "+clock(secs));
    }
    ui.postDelayed(this,1000);
  }};
@@ -65,7 +71,7 @@ public class ShareTranscribeActivity extends Activity {
    buttons.addView(copy,new LinearLayout.LayoutParams(0,dp(53),1));copy.setOnClickListener(v->{if(transcript.isEmpty()){Toast.makeText(this,"עדיין אין תמלול",Toast.LENGTH_SHORT).show();return;}((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("תמלול הודעה קולית",transcript));Toast.makeText(this,"התמלול הועתק",Toast.LENGTH_SHORT).show();});
    TextView done=label("חזרה לוואטסאפ",14,accent,true);done.setGravity(Gravity.CENTER);done.setBackground(shape(getColor(R.color.surface_variant),15));
    LinearLayout.LayoutParams d=new LinearLayout.LayoutParams(dp(129),dp(53));d.leftMargin=dp(8);buttons.addView(done,d);done.setOnClickListener(v->finish());add(card,buttons,53,16);
-   add(card,label("שיתוף קובץ אינו מצריך הרשאת הקלטת מסך. תמלול מקומי נשאר במכשיר; Gemini שולח את הקובץ ל-Google רק כשמפעילים אותו בהגדרות.",12,muted,false),-2,15);
+   add(card,label("שיתוף קובץ אינו מצריך הרשאת הקלטת מסך. תמלול מקומי נשאר במכשיר; Gemini ומזהה הדיבור של Google שולחים את הקובץ ל-Google רק כשמפעילים אותם בהגדרות.",12,muted,false),-2,15);
    start(getIntent());
  }
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);start(i);}
@@ -82,12 +88,12 @@ public class ShareTranscribeActivity extends Activity {
  private void setStatus(String text){runOnUiThread(()->{if(!isFinishing()&&status!=null)status.setText(text);});}
  private void nextStage(int stage,String text){
    runOnUiThread(()->{if(isFinishing())return;activeStage=stage;status.setText("שלב "+stage+"/3 • "+text);
-     if(stage==2&&result!=null&&transcript.isEmpty())result.setText("מתבצע תמלול עם "+(SecretStore.enabled(this)?"מודלי Gemini לפי סדר הבחירה":"ivrit.ai המקומי")+".\nהמודל שנוסה כעת והסיבה להחלפה יוצגו למעלה.");
+     if(stage==2&&result!=null&&transcript.isEmpty())result.setText("מתבצע תמלול עם "+(GoogleSpeechSettings.enabled(this)?"מזהה הדיבור של Google":SecretStore.enabled(this)?"מודלי Gemini לפי סדר הבחירה":"ivrit.ai המקומי")+".\nהמודל שנוסה כעת והסיבה להחלפה יוצגו למעלה.");
    });
  }
  private void setDuration(File wav) {
    voiceSeconds=(int)Math.round(Math.max(0,wav.length()-44)/32000.0);
-   runOnUiThread(()->{if(!isFinishing()&&source!=null)source.setText("הודעה קולית • "+clock(voiceSeconds)+" • "+(SecretStore.enabled(this)?"מתחיל: "+GeminiPrioritySettings.primary(this):"ivrit.ai Large v3 Turbo Q8"));});
+   runOnUiThread(()->{if(!isFinishing()&&source!=null)source.setText("הודעה קולית • "+clock(voiceSeconds)+" • "+(GoogleSpeechSettings.enabled(this)?"מתחיל: Google Speech":SecretStore.enabled(this)?"מתחיל: "+GeminiPrioritySettings.primary(this):"ivrit.ai Large v3 Turbo Q8"));});
  }
  private static String fingerprint(File file)throws Exception {
    MessageDigest digest=MessageDigest.getInstance("SHA-256");
@@ -115,13 +121,24 @@ public class ShareTranscribeActivity extends Activity {
  }
  private void start(Intent intent) {
    final Uri u=audio(intent);final int ticket=generation.incrementAndGet();
-   processing=true;startedAt=SystemClock.elapsedRealtime();voiceSeconds=0;activeStage=1;transcript="";engineUsed="";fallbackReason="";
+   processing=true;startedAt=SystemClock.elapsedRealtime();voiceSeconds=0;activeStage=1;transcript="";engineUsed="";fallbackReason="";livePartial=false;
    progress.setIndeterminate(true);if(elapsed!=null)elapsed.setText("זמן עיבוד: 00:00");
    if(result!=null)result.setText("מאתר וממיר את הודעת השמע…");
    ui.removeCallbacks(tick);ui.post(tick);
    if(u==null){failure("לא התקבל קובץ שמע. שתף הודעה קולית דרך אפשרות השיתוף של WhatsApp.");return;}
-   source.setText(SecretStore.enabled(this)?"מודל ראשון: "+GeminiPrioritySettings.primary(this):"מודל מקומי • ivrit.ai Q8");
-   if(SecretStore.enabled(this))engineUsed="Gemini • "+GeminiPrioritySettings.primary(this);
+   final boolean google=GoogleSpeechSettings.enabled(this);
+   final boolean mic=checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;
+   if(google&&!mic&&!micAsked){
+     micAsked=true;
+     status.setText("נדרשת הרשאת מיקרופון");
+     result.setText("מזהה הדיבור של Google דורש הרשאת מיקרופון, גם כשמתמללים קובץ ולא מקליטים. האפליקציה לא מקליטה דבר: היא רק מעבירה ל-Google את ההודעה ששיתפת.\n\nאשרו את ההרשאה בחלון שנפתח.");
+     requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);
+     return;
+   }
+   if(google&&mic){try{SpeechEngineService.start(this);}catch(RuntimeException e){android.util.Log.w("WA-Share","speech service not started: "+e);}}
+   source.setText(google?"מנוע: Google Speech":SecretStore.enabled(this)?"מודל ראשון: "+GeminiPrioritySettings.primary(this):"מודל מקומי • ivrit.ai Q8");
+   if(google)engineUsed="Google Speech";
+   else if(SecretStore.enabled(this))engineUsed="Gemini • "+GeminiPrioritySettings.primary(this);
    nextStage(1,"מפענח קובץ Opus");
    new Thread(()->{
      File wav=null;
@@ -131,7 +148,7 @@ public class ShareTranscribeActivity extends Activity {
        String hash=fingerprint(wav);
        String storedHash=getSharedPreferences("prefs",0).getString("last_share_hash","");
        String storedText=getSharedPreferences("prefs",0).getString("last_share","");
-       if(!SecretStore.enabled(this)&&hash.equals(storedHash)&&!storedText.trim().isEmpty()){
+       if(!google&&!SecretStore.enabled(this)&&hash.equals(storedHash)&&!storedText.trim().isEmpty()){
          engineUsed=getSharedPreferences("prefs",0).getString("last_share_engine","תמלול קודם");
          android.util.Log.i("WA-Share","CACHE_HIT reused previously transcribed file");
          if(ticket==generation.get())finishResult(storedText);
@@ -139,7 +156,26 @@ public class ShareTranscribeActivity extends Activity {
        }
        String text=null;
        if(ticket!=generation.get())return;
-       if(SecretStore.enabled(this)){
+       if(google){
+         try{
+           if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
+             throw new IOException(GoogleSpeechTranscriber.message(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS));
+           nextStage(2,"Google • מתמלל");
+           text=GoogleSpeechTranscriber.transcribe(this,wav,getSharedPreferences("prefs",0).getString("lang","he-IL"),partial->{
+             if(ticket!=generation.get())return;
+             livePartial=true;
+             runOnUiThread(()->{if(!isFinishing()&&result!=null&&transcript.isEmpty())result.setText(partial);});
+           });
+           android.util.Log.i("WA-Share","GOOGLE_SPEECH chars="+text.length());
+         }catch(Exception error){
+           String why=error.getMessage()==null?"מזהה הדיבור של Google נכשל":error.getMessage();
+           android.util.Log.w("WA-Share","Google speech failed: "+error.getClass().getSimpleName()+" "+why);
+           if(!GoogleSpeechSettings.fallback(this))throw new IOException(why);
+           fallbackReason="Google: "+why;
+           livePartial=false;text=null;
+           nextStage(2,"Google נכשל, ממשיך עם ivrit.ai");
+         }
+       }else if(SecretStore.enabled(this)){
          try{
            nextStage(2,"Gemini • ממתין לתמלול");
            File file=wav;
@@ -156,7 +192,7 @@ public class ShareTranscribeActivity extends Activity {
          }
        }
        if(text==null||text.trim().isEmpty()){
-         if(!HebrewModelManager.isReady(this))throw new IOException("מודל ivrit.ai אינו מותקן. פתח את האפליקציה להתקנה חד-פעמית.");
+         if(!HebrewModelManager.isReady(this))throw new IOException((google?fallbackReason+"\n\n":"")+"מודל ivrit.ai אינו מותקן. פתח את האפליקציה להתקנה חד-פעמית.");
          engineUsed="ivrit.ai Whisper Large v3 Turbo Q8";
          nextStage(2,"ivrit.ai Large v3 Turbo Q8 • מעבד שמע");
          WhisperBridge bridge=new WhisperBridge(getApplicationContext());
@@ -171,8 +207,12 @@ public class ShareTranscribeActivity extends Activity {
      }catch(Throwable e){
        android.util.Log.e("WA-Share","Share transcription error",e);
        if(ticket==generation.get())failure(e.getMessage()==null?"אירעה שגיאה בפענוח הקלטה":e.getMessage());
-     }finally{if(wav!=null)wav.delete();}
+     }finally{if(wav!=null)wav.delete();if(google)SpeechEngineService.stop(this);}
    },"share-transcription").start();
+ }
+ @Override public void onRequestPermissionsResult(int r,String[] permissions,int[] results){
+   super.onRequestPermissionsResult(r,permissions,results);
+   if(r==MIC&&!isFinishing())start(getIntent());
  }
  @Override protected void onDestroy(){processing=false;ui.removeCallbacks(tick);generation.incrementAndGet();super.onDestroy();}
  private static byte[] readLimited(File file,int max)throws IOException {

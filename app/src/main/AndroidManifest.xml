@@ -35,8 +35,7 @@
     <data android:mimeType="application/ogg"/>
    </intent-filter>
   </activity>
-  <activity android:name=".SpeechProbeActivity" android:exported="true" android:label="Speech probe" android:launchMode="singleTop"/>
-  <service android:name=".SpeechProbeService" android:exported="false" android:foregroundServiceType="microphone"/>
+  <service android:name=".SpeechEngineService" android:exported="false" android:foregroundServiceType="microphone"/>
   <activity android:name=".CaptureConsentActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:configChanges="orientation|screenSize"/>
   <service android:name=".TranscribeService" android:exported="false" android:foregroundServiceType="mediaProjection|specialUse">
     <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-controlled floating transcription bubble"/>
