@@ -62,7 +62,6 @@ public class MainActivity extends Activity {
       return;
     }
     SecretStore.enable(MainActivity.this,checked);
-    if(checked&&enableGoogle!=null&&enableGoogle.isChecked())enableGoogle.setChecked(false);
  });add(cloud,enableGemini,57,13);
  Button save=new Button(this);save.setText(SecretStore.configured(this)?"החלף מפתח API":"שמור מפתח והפעל Gemini");save.setOnClickListener(v->{
     String candidate=key.getText().toString().trim();
@@ -125,7 +124,7 @@ public class MainActivity extends Activity {
  viewGoogle.setBackgroundResource(R.drawable.kit_btn_text);viewGoogle.setTextColor(primary);
  viewGoogle.setOnClickListener(v->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://aistudio.google.com/rate-limit"))));
  add(cloud,viewGoogle,50,6);
- add(cloud,t("מכסות AI Studio הן לפי הצילום שלך מ-22/11/2026. המודלים מסתנכרנים מ-Google, אך המכסות אינן מוחזרות ב-models.list. המערכת תנסה רק את המודלים שסימנת, בדיוק בסדר שקבעת, ותציג סיבת דילוג או מעבר. אחריהם ivrit.ai מקומי.",12,muted,false),-2,11);
+ add(cloud,t("מכסות AI Studio הן לפי הצילום שלך מ-22/11/2026. המודלים מסתנכרנים מ-Google, אך המכסות אינן מוחזרות ב-models.list. המערכת תנסה רק את המודלים שסימנת, בדיוק בסדר שקבעת, ותציג סיבת דילוג או מעבר. אחריהם ivrit.ai מקומי. אם גם Google מופעל, הוא מנסה ראשון ו-Gemini משמש גיבוי.",12,muted,false),-2,11);
  populateGeminiModels();
  if(SecretStore.configured(this)){
    GeminiModelCatalog.refresh(this,false,msg->runOnUiThread(()->{
@@ -143,9 +142,9 @@ public class MainActivity extends Activity {
  enableGoogle.setOnCheckedChangeListener((btn,checked)->{
     if(!checked){GoogleSpeechSettings.enable(MainActivity.this,false);return;}
     if(!GoogleSpeechSettings.enabled(MainActivity.this)){btn.setChecked(false);confirmGoogle();return;}
-    if(enableGemini.isChecked())enableGemini.setChecked(false);
  });add(speech,enableGoogle,57,13);
- Switch googleFallback=new Switch(this);googleFallback.setText("אם Google נכשל, להמשיך עם ivrit.ai המקומי");googleFallback.setTextColor(ink);googleFallback.setTextSize(14);
+ add(speech,t(GoogleSpeechSettings.CHAIN,13,muted,false),-2,4);
+ Switch googleFallback=new Switch(this);googleFallback.setText("אם Google נכשל, להמשיך למנוע הבא בשרשרת");googleFallback.setTextColor(ink);googleFallback.setTextSize(14);
  googleFallback.setChecked(GoogleSpeechSettings.fallback(this));
  googleFallback.setOnCheckedChangeListener((btn,checked)->GoogleSpeechSettings.setFallback(MainActivity.this,checked));add(speech,googleFallback,57,4);
  if(!GoogleSpeechTranscriber.supported()){

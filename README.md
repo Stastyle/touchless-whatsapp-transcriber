@@ -6,7 +6,8 @@ An Android app that turns WhatsApp voice notes into text. Share a voice note to 
 and get a transcript you can copy. By default transcription runs on the device, with a
 Whisper model fine-tuned for Hebrew, and the recording is not sent anywhere. Optional
 cloud transcription is available through Google Gemini (your own API key) or through
-Google's speech recognizer (no key; the audio goes to Google). The interface is mostly
+Google's speech recognizer (no key; the audio goes to Google). With both on, the order
+is Google, then Gemini, then the local model. The interface is mostly
 in Hebrew.
 
 This is an independent project. It is not affiliated with WhatsApp or Meta.
@@ -52,10 +53,10 @@ This is an independent project. It is not affiliated with WhatsApp or Meta.
 כמה דברים על זיהוי הדיבור של Google:
 
 - זה המנוע שמאחורי המקלדת Gboard. האפליקציה מעבירה לו את ההודעה ששיתפת כקובץ, בקצב פי 8 מהזמן האמיתי. הודעה של דקה וחצי מתומללת בכ-15 שניות, לעומת יותר מ-3 דקות במודל המקומי.
-- הוא כבוי עד שמפעילים אותו בהגדרות. ההפעלה מכבה את Gemini, ולהפך.
+- הוא כבוי עד שמפעילים אותו בהגדרות. אפשר להפעיל אותו יחד עם Gemini: אז Google מנסה ראשון ו-Gemini משמש גיבוי.
 - אנדרואיד דורש הרשאת מיקרופון גם כשמתמללים קובץ. האפליקציה לא מקליטה דבר.
 - כדי שהתמלול ימשיך כשחוזרים ל-WhatsApp, רץ בזמן התמלול שירות חזית עם התראה.
-- אם הוא נכשל (אין רשת, אין הרשאה, לא זוהה דיבור), מוצגת הודעה ברורה, ואם הנפילה מופעלת בהגדרות התמלול ממשיך במודל המקומי.
+- אם הוא נכשל (אין רשת, אין הרשאה, לא זוהה דיבור), מוצגת הודעה ברורה, ואם הנפילה מופעלת בהגדרות התמלול ממשיך למנוע הבא: Google ← Gemini (רק אם הוא מופעל ויש מפתח API, ועם רשימת המודלים שלו לפי הסדר) ← ivrit.ai המקומי. המסך מציג את המנוע שרץ בפועל ואת סיבת כל מעבר.
 
 ## פרטיות
 

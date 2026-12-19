@@ -39,6 +39,7 @@ public class ShareTranscribeActivity extends Activity {
  private volatile String transcript="";
  private volatile String engineUsed="";
  private volatile String fallbackReason="";
+ private volatile String runningEngine="";
  private static String clock(int seconds){return String.format(java.util.Locale.US,"%02d:%02d",seconds/60,seconds%60);}
  private int dp(float a){return (int)(getResources().getDisplayMetrics().density*a+.5f);}
  private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
@@ -85,10 +86,12 @@ public class ShareTranscribeActivity extends Activity {
    ClipData clip=intent.getClipData();
    return clip!=null&&clip.getItemCount()>0?clip.getItemAt(0).getUri():null;
  }
+ private static String joinReason(String a,String b){return a==null||a.isEmpty()?b:a+" • "+b;}
  private void setStatus(String text){runOnUiThread(()->{if(!isFinishing()&&status!=null)status.setText(text);});}
  private void nextStage(int stage,String text){
+   final String engine=runningEngine;
    runOnUiThread(()->{if(isFinishing())return;activeStage=stage;status.setText("שלב "+stage+"/3 • "+text);
-     if(stage==2&&result!=null&&transcript.isEmpty())result.setText("מתבצע תמלול עם "+(!fallbackReason.isEmpty()?"ivrit.ai המקומי":GoogleSpeechSettings.enabled(this)?"מזהה הדיבור של Google":SecretStore.enabled(this)?"מודלי Gemini לפי סדר הבחירה":"ivrit.ai המקומי")+".\nהמודל שנוסה כעת והסיבה להחלפה יוצגו למעלה.");
+     if(stage==2&&result!=null&&transcript.isEmpty())result.setText("מתבצע תמלול עם "+(engine.isEmpty()?"ivrit.ai המקומי":engine)+".\nהמודל שנוסה כעת והסיבה להחלפה יוצגו למעלה.");
    });
  }
  private void setDuration(File wav) {
@@ -121,7 +124,7 @@ public class ShareTranscribeActivity extends Activity {
  }
  private void start(Intent intent) {
    final Uri u=audio(intent);final int ticket=generation.incrementAndGet();
-   processing=true;startedAt=SystemClock.elapsedRealtime();voiceSeconds=0;activeStage=1;transcript="";engineUsed="";fallbackReason="";livePartial=false;
+   processing=true;startedAt=SystemClock.elapsedRealtime();voiceSeconds=0;activeStage=1;transcript="";engineUsed="";fallbackReason="";runningEngine="";livePartial=false;
    progress.setIndeterminate(true);if(elapsed!=null)elapsed.setText("זמן עיבוד: 00:00");
    if(result!=null)result.setText("מאתר וממיר את הודעת השמע…");
    ui.removeCallbacks(tick);ui.post(tick);
@@ -160,6 +163,7 @@ public class ShareTranscribeActivity extends Activity {
          try{
            if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
              throw new IOException(GoogleSpeechTranscriber.message(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS));
+           runningEngine="מזהה הדיבור של Google";
            nextStage(2,"Google • מתמלל");
            text=GoogleSpeechTranscriber.transcribe(this,wav,getSharedPreferences("prefs",0).getString("lang","he-IL"),partial->{
              if(ticket!=generation.get())return;
@@ -173,28 +177,30 @@ public class ShareTranscribeActivity extends Activity {
            if(!GoogleSpeechSettings.fallback(this))throw new IOException(why);
            fallbackReason="Google: "+why;
            livePartial=false;text=null;
-           nextStage(2,"Google נכשל, ממשיך עם ivrit.ai");
          }
-       }else if(SecretStore.enabled(this)){
+       }
+       if((text==null||text.trim().isEmpty())&&SecretStore.enabled(this)){
          try{
-           nextStage(2,"Gemini • ממתין לתמלול");
+           runningEngine="מודלי Gemini לפי סדר הבחירה";
+           nextStage(2,google?"Google נכשל, ממשיך עם Gemini":"Gemini • ממתין לתמלול");
            File file=wav;
            byte[] bytes=readLimited(file,14*1024*1024);
            GeminiTranscriber.Result response=GeminiTranscriber.transcribeDetailed(this,bytes,this::setStatus);
            text=response.text;
            engineUsed="Gemini • "+response.model;
-           if(response.route!=null&&!response.route.isEmpty()&&!response.route.equals(response.model+": הצליח"))fallbackReason=response.route;
+           if(response.route!=null&&!response.route.isEmpty()&&!response.route.equals(response.model+": הצליח"))fallbackReason=joinReason(fallbackReason,response.route);
            android.util.Log.i("WA-Share","CLOUD_TRANSCRIPTION_ENGINE model="+response.model+" route="+response.route);
          }catch(Exception error){
            android.util.Log.w("WA-Share","Gemini unavailable, local fallback: "+error.getClass().getSimpleName());
-           fallbackReason=error.getMessage()==null?"מסלול Gemini לא זמין":error.getMessage();
-           nextStage(2,"Gemini לא זמין, ממשיך עם ivrit.ai");
+           fallbackReason=joinReason(fallbackReason,"Gemini: "+(error.getMessage()==null?"מסלול Gemini לא זמין":error.getMessage()));
+           text=null;
          }
        }
        if(text==null||text.trim().isEmpty()){
-         if(!HebrewModelManager.isReady(this))throw new IOException((google?fallbackReason+"\n\n":"")+"מודל ivrit.ai אינו מותקן. פתח את האפליקציה להתקנה חד-פעמית.");
+         if(!HebrewModelManager.isReady(this))throw new IOException((fallbackReason.isEmpty()?"":fallbackReason+"\n\n")+"מודל ivrit.ai אינו מותקן. פתח את האפליקציה להתקנה חד-פעמית.");
          engineUsed="ivrit.ai Whisper Large v3 Turbo Q8";
-         nextStage(2,"ivrit.ai Large v3 Turbo Q8 • מעבד שמע");
+         runningEngine="ivrit.ai המקומי";
+         nextStage(2,(fallbackReason.isEmpty()?"":"נפילה • ")+"ivrit.ai Large v3 Turbo Q8 • מעבד שמע");
          WhisperBridge bridge=new WhisperBridge(getApplicationContext());
          try{text=bridge.transcribe(wav.getAbsolutePath(),getSharedPreferences("prefs",0).getString("lang","he-IL"));}
          finally{bridge.close();}

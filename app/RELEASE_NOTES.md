@@ -1,5 +1,11 @@
 # Release notes
 
+## v1.02.04
+- Google and Gemini can now be on together and form a chain for shared voice notes: Google first, then Gemini (only when it is on and has an API key, with its own model order), then the local ivrit.ai model. Before, turning one on turned the other off, and a failed Google attempt went straight to ivrit.ai.
+- The progress text and the result screen name the engine that is actually running, plus the reason for every switch (for example "Google: …" then "Gemini: …").
+- Google ו-Gemini יכולים לפעול יחד כשרשרת לשיתוף הודעות קוליות: קודם Google, אחריו Gemini (רק אם הוא מופעל ויש מפתח API, לפי סדר המודלים שלו), ובסוף ivrit.ai המקומי. עד עכשיו הפעלת אחד כיבתה את השני, וכשל של Google עבר ישר ל-ivrit.ai.
+- טקסט ההתקדמות ומסך התוצאה מציגים את המנוע שרץ בפועל ואת הסיבה לכל מעבר.
+
 ## v1.02.03
 - While a failed Google or Gemini attempt falls back to the local ivrit.ai model, the progress text now names ivrit.ai instead of the engine that failed.
 - כשמנוע Google או Gemini נכשל וממשיכים עם ivrit.ai המקומי, טקסט ההתקדמות מציג עכשיו את ivrit.ai ולא את המנוע שנכשל.
