@@ -14,7 +14,8 @@ import android.view.*;
 import android.widget.*;
 
 public class MainActivity extends Activity {
- private static final int OVERLAY=51,MIC=52;
+ private static final int OVERLAY=51,MIC=52,GOOGLE_MIC=53;
+ Switch enableGoogle;
  int ink,muted,primary; TextView state,modelStatus,geminiSync,geminiQuotaInfo;
  LinearLayout geminiOrderRows;
  TextView geminiOrderSummary;
@@ -123,7 +124,7 @@ public class MainActivity extends Activity {
  viewGoogle.setBackgroundResource(R.drawable.kit_btn_text);viewGoogle.setTextColor(primary);
  viewGoogle.setOnClickListener(v->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://aistudio.google.com/rate-limit"))));
  add(cloud,viewGoogle,50,6);
- add(cloud,t("מכסות AI Studio הן לפי הצילום שלך מ-22/11/2026. המודלים מסתנכרנים מ-Google, אך המכסות אינן מוחזרות ב-models.list. המערכת תנסה רק את המודלים שסימנת, בדיוק בסדר שקבעת, ותציג סיבת דילוג או מעבר. אחריהם ivrit.ai מקומי.",12,muted,false),-2,11);
+ add(cloud,t("מכסות AI Studio הן לפי הצילום שלך מ-22/11/2026. המודלים מסתנכרנים מ-Google, אך המכסות אינן מוחזרות ב-models.list. המערכת תנסה רק את המודלים שסימנת, בדיוק בסדר שקבעת, ותציג סיבת דילוג או מעבר. אחריהם ivrit.ai מקומי. אם גם Google מופעל, הוא מנסה ראשון ו-Gemini משמש גיבוי.",12,muted,false),-2,11);
  populateGeminiModels();
  if(SecretStore.configured(this)){
    GeminiModelCatalog.refresh(this,false,msg->runOnUiThread(()->{
@@ -131,6 +132,24 @@ public class MainActivity extends Activity {
      if(geminiSync!=null)geminiSync.setText(msg);
      populateGeminiModels();
    }));
+ }
+ LinearLayout speech=new LinearLayout(this);speech.setOrientation(1);speech.setPadding(d(19),d(20),d(19),d(19));speech.setBackgroundResource(R.drawable.kit_card);add(root,speech,-2,14);
+ add(speech,t("GOOGLE • זיהוי דיבור מהיר, בלי מפתח",13,primary,true),-2,0);
+ add(speech,t("מזהה הדיבור של Google, זה שמאחורי המקלדת Gboard. הודעה של דקה וחצי מתומללת בכ-15 שניות.",13,muted,false),-2,10);
+ add(speech,t("⚠️ "+GoogleSpeechSettings.PRIVACY,13,ink,false),-2,8);
+ enableGoogle=new Switch(this);enableGoogle.setText("להשתמש ב-Google לשיתופים הבאים");enableGoogle.setTextColor(ink);enableGoogle.setTextSize(14);
+ enableGoogle.setChecked(GoogleSpeechSettings.enabled(this));
+ enableGoogle.setOnCheckedChangeListener((btn,checked)->{
+    if(!checked){GoogleSpeechSettings.enable(MainActivity.this,false);return;}
+    if(!GoogleSpeechSettings.enabled(MainActivity.this)){btn.setChecked(false);confirmGoogle();return;}
+ });add(speech,enableGoogle,57,13);
+ add(speech,t(GoogleSpeechSettings.CHAIN,13,muted,false),-2,4);
+ Switch googleFallback=new Switch(this);googleFallback.setText("אם Google נכשל, להמשיך למנוע הבא בשרשרת");googleFallback.setTextColor(ink);googleFallback.setTextSize(14);
+ googleFallback.setChecked(GoogleSpeechSettings.fallback(this));
+ googleFallback.setOnCheckedChangeListener((btn,checked)->GoogleSpeechSettings.setFallback(MainActivity.this,checked));add(speech,googleFallback,57,4);
+ if(!GoogleSpeechTranscriber.supported()){
+   enableGoogle.setEnabled(false);googleFallback.setEnabled(false);
+   add(speech,t("דורש Android 13 ומעלה.",13,muted,false),-2,6);
  }
  LinearLayout modelCard=new LinearLayout(this);modelCard.setOrientation(1);modelCard.setPadding(d(18),d(18),d(18),d(18));modelCard.setBackgroundResource(R.drawable.kit_card);add(root,modelCard,-2,16);
  add(modelCard,t("IVRIT.AI • LARGE V3 TURBO • Q8",13,primary,true),-2,0);
@@ -177,7 +196,21 @@ public class MainActivity extends Activity {
    super.onActivityResult(request,result,data);
    if(request==OVERLAY){if(Settings.canDrawOverlays(this))setup();else Toast.makeText(this,"Floating overlay permission required",Toast.LENGTH_LONG).show();}
  }
- @Override public void onRequestPermissionsResult(int r,String[] permissions,int[] results){super.onRequestPermissionsResult(r,permissions,results);if(r==MIC&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)setup();}
+ @Override public void onRequestPermissionsResult(int r,String[] permissions,int[] results){
+   super.onRequestPermissionsResult(r,permissions,results);
+   boolean granted=results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED;
+   if(r==MIC&&granted)setup();
+   if(r==GOOGLE_MIC&&!granted)Toast.makeText(this,"בלי הרשאת מיקרופון Google לא יוכל לתמלל. אפשר לאשר אותה בהגדרות האפליקציה.",Toast.LENGTH_LONG).show();
+ }
+ void confirmGoogle(){
+   new AlertDialog.Builder(this).setTitle("להפעיל את מזהה הדיבור של Google?")
+     .setMessage(GoogleSpeechSettings.PRIVACY+"\n\nהמנוע דורש הרשאת מיקרופון גם לתמלול קובץ. האפליקציה לא מקליטה דבר: היא רק מעבירה ל-Google את ההודעה ששיתפת.")
+     .setPositiveButton("הפעל",(dialog,which)->{
+       GoogleSpeechSettings.enable(this,true);enableGoogle.setChecked(true);
+       if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},GOOGLE_MIC);
+     })
+     .setNegativeButton("ביטול",null).show();
+ }
  @Override protected void onResume(){super.onResume();if(state!=null&&TranscribeService.active)state.setText("Floating bubble ready");}
  private void populateGeminiModels(){
    if(geminiOrderRows==null)return;
