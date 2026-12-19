@@ -88,7 +88,7 @@ public class ShareTranscribeActivity extends Activity {
  private void setStatus(String text){runOnUiThread(()->{if(!isFinishing()&&status!=null)status.setText(text);});}
  private void nextStage(int stage,String text){
    runOnUiThread(()->{if(isFinishing())return;activeStage=stage;status.setText("שלב "+stage+"/3 • "+text);
-     if(stage==2&&result!=null&&transcript.isEmpty())result.setText("מתבצע תמלול עם "+(GoogleSpeechSettings.enabled(this)?"מזהה הדיבור של Google":SecretStore.enabled(this)?"מודלי Gemini לפי סדר הבחירה":"ivrit.ai המקומי")+".\nהמודל שנוסה כעת והסיבה להחלפה יוצגו למעלה.");
+     if(stage==2&&result!=null&&transcript.isEmpty())result.setText("מתבצע תמלול עם "+(!fallbackReason.isEmpty()?"ivrit.ai המקומי":GoogleSpeechSettings.enabled(this)?"מזהה הדיבור של Google":SecretStore.enabled(this)?"מודלי Gemini לפי סדר הבחירה":"ivrit.ai המקומי")+".\nהמודל שנוסה כעת והסיבה להחלפה יוצגו למעלה.");
    });
  }
  private void setDuration(File wav) {

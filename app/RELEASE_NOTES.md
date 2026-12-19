@@ -1,5 +1,9 @@
 # Release notes
 
+## v1.02.03
+- While a failed Google or Gemini attempt falls back to the local ivrit.ai model, the progress text now names ivrit.ai instead of the engine that failed.
+- כשמנוע Google או Gemini נכשל וממשיכים עם ivrit.ai המקומי, טקסט ההתקדמות מציג עכשיו את ivrit.ai ולא את המנוע שנכשל.
+
 ## v1.02.02
 - New optional engine for shared voice notes: Google speech recognition (the recognizer behind Gboard), no API key. The note is fed to Android's SpeechRecognizer as a file at 8x real time, long notes come back in segments, and a microphone foreground service keeps it running when you return to WhatsApp. Android 13+.
 - Off by default. Turning it on shows a privacy notice and asks for the microphone permission (the recognizer requires it even for files). Gemini and the local ivrit.ai model are unchanged; Google and Gemini are mutually exclusive.
